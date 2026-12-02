@@ -8,6 +8,7 @@ defmodule Peep.MixProject do
       app: :peep,
       version: @version,
       elixir: "~> 1.17",
+      compilers: extra_compilers(Mix.env()) ++ Mix.compilers(),
       start_permanent: Mix.env() == :prod,
       aliases: [],
       deps: deps(),
@@ -20,6 +21,9 @@ defmodule Peep.MixProject do
       ]
     ]
   end
+
+  defp extra_compilers(:prod), do: []
+  defp extra_compilers(_), do: [:boundary]
 
   defp elixirc_paths(:test), do: ["lib", "test/support", "test/shared"]
   defp elixirc_paths(_), do: ["lib"]
@@ -34,6 +38,7 @@ defmodule Peep.MixProject do
   # Run "mix help deps" to learn about dependencies.
   defp deps do
     [
+      {:boundary, "~> 0.12", runtime: false},
       {:nimble_options, "~> 1.1"},
       {:telemetry, "~> 1.4"},
       {:telemetry_metrics, "~> 1.0"},
