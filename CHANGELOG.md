@@ -15,6 +15,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   it directly.
 - Faster handling of telemetry events, with fewer allocations.
 
+### Fixed
+
+- A Peep that fails to start no longer leaves its `:persistent_term` entry or
+  telemetry handlers behind. A Peep restarted after being killed replaces its
+  killed instance's handlers instead of failing to start.
+
 ## [6.0.0] - 2026-11-12
 
 ### Added

@@ -110,7 +110,6 @@ defmodule Peep do
     @moduledoc false
     defstruct name: nil,
               interval: nil,
-              handler_ids: nil,
               statsd_opts: nil,
               statsd_state: nil
   end
@@ -258,16 +257,16 @@ defmodule Peep do
   # callbacks
 
   @impl true
-  def init(options) do
+  def init(%Options{name: name} = options) do
     Process.flag(:trap_exit, true)
-    name = options.name
+    cleanup(name)
 
     storage = new_storage(options.storage)
     peep_persistent = Peep.Persistent.new(options, storage)
     :ok = Peep.Storage.register_metrics(storage, Peep.Persistent.ids_to_metrics(peep_persistent))
     :ok = Peep.Persistent.store(peep_persistent)
 
-    handler_ids = Handler.attach(peep_persistent)
+    :ok = Handler.attach(peep_persistent)
     :telemetry.persist()
 
     statsd_opts = options.statsd
@@ -282,12 +281,15 @@ defmodule Peep do
 
     state = %State{
       name: name,
-      handler_ids: handler_ids,
       statsd_opts: statsd_opts,
       statsd_state: statsd_state
     }
 
     {:ok, state}
+  rescue
+    exception ->
+      cleanup(name)
+      reraise exception, __STACKTRACE__
   end
 
   @impl true
@@ -317,9 +319,8 @@ defmodule Peep do
   end
 
   @impl true
-  def terminate(_reason, %{name: name, handler_ids: handler_ids}) do
-    Peep.Persistent.erase(name)
-    Handler.detach(handler_ids)
+  def terminate(_reason, %State{name: name}) do
+    cleanup(name)
   end
 
   # private
@@ -327,6 +328,11 @@ defmodule Peep do
   defp new_storage(:default), do: {Peep.Storage.ETS, Peep.Storage.ETS.new([])}
   defp new_storage(:striped), do: {Peep.Storage.Striped, Peep.Storage.Striped.new([])}
   defp new_storage({mod, opts}) when is_atom(mod), do: {mod, mod.new(opts)}
+
+  defp cleanup(name) do
+    Peep.Persistent.erase(name)
+    Handler.detach(name)
+  end
 
   defp flush_statsd(%State{statsd_state: nil} = state), do: state
 
