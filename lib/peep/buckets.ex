@@ -44,6 +44,8 @@ defmodule Peep.Buckets do
   ```
   """
 
+  use Boundary, exports: [Custom, Exponential, PowersOfTen]
+
   alias Telemetry.Metrics
 
   @default_module Application.compile_env(

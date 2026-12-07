@@ -92,6 +92,9 @@ defmodule Peep do
   granularity fine enough to spread most of the distribution over several
   buckets, then to set `:peep_export_conversion_factor`.
   """
+
+  use Boundary, exports: [UDP, Options, Prometheus, {Storage, :all}, {Buckets, :all}]
+
   use GenServer
 
   require Logger
@@ -253,7 +256,9 @@ defmodule Peep do
     Process.flag(:trap_exit, true)
     name = options.name
 
-    peep_persistent = Peep.Persistent.new(options)
+    storage = new_storage(options.storage)
+    peep_persistent = Peep.Persistent.new(options, storage)
+    :ok = Peep.Storage.register_metrics(storage, Peep.Persistent.ids_to_metrics(peep_persistent))
     :ok = Peep.Persistent.store(peep_persistent)
 
     handler_ids = EventHandler.attach(peep_persistent)
@@ -312,6 +317,10 @@ defmodule Peep do
   end
 
   # private
+
+  defp new_storage(:default), do: {Peep.Storage.ETS, Peep.Storage.ETS.new([])}
+  defp new_storage(:striped), do: {Peep.Storage.Striped, Peep.Storage.Striped.new([])}
+  defp new_storage({mod, opts}) when is_atom(mod), do: {mod, mod.new(opts)}
 
   defp flush_statsd(%State{statsd_state: nil} = state), do: state
 
