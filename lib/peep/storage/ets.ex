@@ -69,9 +69,9 @@ defmodule Peep.Storage.ETS do
   end
 
   @impl true
-  def get_all_metrics(tid, persistent) do
+  def get_all_metrics(tid, ids_to_metrics) do
     :ets.tab2list(tid)
-    |> group_metrics(Peep.Persistent.ids_to_metrics(persistent), %{})
+    |> group_metrics(ids_to_metrics, %{})
   end
 
   @impl true

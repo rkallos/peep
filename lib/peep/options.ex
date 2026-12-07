@@ -1,4 +1,6 @@
 defmodule Peep.Options do
+  use Boundary, deps: [NimbleOptions]
+
   @statsd_opts_schema [
     flush_interval_ms: [
       type: :non_neg_integer,

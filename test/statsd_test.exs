@@ -3,7 +3,7 @@ defmodule StatsdTest do
 
   alias Peep.Statsd
   alias Peep.Statsd.Cache
-  alias Peep.Test.UDP
+  alias Peep.Statsd.TestUDP
   alias Telemetry.Metrics
 
   @kilo [peep_export_conversion_factor: 0.001]
@@ -381,7 +381,7 @@ defmodule StatsdTest do
   # Starts a reporter sending to a socket of its own, emits the events, and
   # flushes once, plus once more for every failure queued with :fail.
   defp check_sent(opts) do
-    for {fun, results} <- Keyword.get(opts, :fail, []), do: UDP.fail(fun, results)
+    for {fun, results} <- Keyword.get(opts, :fail, []), do: TestUDP.fail(fun, results)
 
     handler_id = {__MODULE__, self()}
 

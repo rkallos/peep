@@ -1,9 +1,13 @@
 defmodule Peep.Statsd do
   @moduledoc false
+
+  use Boundary,
+    deps: [Logger, Peep.Conversion, Peep.Telemetry, Telemetry.Metrics]
+
   require Logger
 
   alias Peep.Conversion
-  alias Peep.Statsd.{Cache, Packet}
+  alias Peep.Statsd.{Cache, Packet, UDP}
   alias Peep.Telemetry
 
   defstruct prev: Cache.new([]), statsd_opts: %{}, socket: nil
@@ -142,7 +146,7 @@ defmodule Peep.Statsd do
           default_socket_opts
       end
 
-    case Peep.UDP.open(0, opts) do
+    case UDP.open(0, opts) do
       {:ok, sock} ->
         %__MODULE__{state | socket: sock}
 

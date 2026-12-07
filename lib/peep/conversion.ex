@@ -1,6 +1,8 @@
 defmodule Peep.Conversion do
   @moduledoc false
 
+  use Boundary, deps: [Telemetry.Metrics]
+
   alias Telemetry.Metrics
 
   @doc """

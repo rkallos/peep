@@ -98,8 +98,7 @@ defmodule Peep.Storage.Striped do
   end
 
   @impl true
-  def get_all_metrics(tids, persistent) do
-    itm = Peep.Persistent.ids_to_metrics(persistent)
+  def get_all_metrics(tids, itm) do
     acc = get_all_metrics2(Tuple.to_list(tids), itm, %{})
     remove_timestamps_from_last_values(acc)
   end

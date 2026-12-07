@@ -17,10 +17,15 @@ defmodule Peep.Storage do
   tuple per metric for each event, which only pays off when a call into the
   backend is expensive enough to be worth amortizing.
   """
+
+  use Boundary, deps: [Peep.Buckets, Telemetry.Metrics], exports: [ETS, Striped]
   alias Telemetry.Metrics
 
-  @typep persistent() :: Peep.Persistent.t()
-  @typep ids_to_metrics() :: Peep.Persistent.ids_to_metrics()
+  @typedoc """
+  Peep's metrics, where the element at index `id` is the metric with that
+  `t:Peep.metric_id/0`.
+  """
+  @type ids_to_metrics() :: tuple()
 
   @doc """
   Creates a new term representing a Peep storage backend.
@@ -59,7 +64,7 @@ defmodule Peep.Storage do
   @doc """
   Retrieves all stored metrics
   """
-  @callback get_all_metrics(term(), persistent()) :: map()
+  @callback get_all_metrics(term(), ids_to_metrics :: ids_to_metrics()) :: map()
 
   @doc """
   Removes metrics whose metadata contains a specific tag key and value.
@@ -121,8 +126,34 @@ defmodule Peep.Storage do
   end
 
   @doc false
-  @spec registers_metrics?(module()) :: boolean()
-  def registers_metrics?(storage_mod) do
-    Code.ensure_loaded?(storage_mod) and function_exported?(storage_mod, :register_metrics, 2)
+  @spec register_metrics({module(), term()}, ids_to_metrics()) :: :ok
+  def register_metrics({storage_mod, storage}, ids_to_metrics) do
+    if Code.ensure_loaded?(storage_mod) and function_exported?(storage_mod, :register_metrics, 2) do
+      storage_mod.register_metrics(storage, with_buckets(ids_to_metrics))
+    end
+
+    :ok
+  end
+
+  defp with_buckets(ids_to_metrics) do
+    ids_to_metrics
+    |> Tuple.to_list()
+    |> Enum.map(fn
+      %Metrics.Distribution{} = d -> Map.put(d, :peep_buckets, buckets(d))
+      metric -> metric
+    end)
+    |> List.to_tuple()
+  end
+
+  defp buckets(distribution) do
+    {mod, config} = Peep.Buckets.config(distribution)
+
+    mod.boundaries(config)
+    |> Enum.with_index(fn bound, idx -> {bound * 1.0, mod.upper_bound(idx, config)} end)
+    |> Enum.sort_by(&elem(&1, 0))
+    |> Enum.dedup_by(&elem(&1, 0))
+    |> Enum.reverse()
+    |> Enum.uniq_by(&elem(&1, 1))
+    |> Enum.reverse()
   end
 end

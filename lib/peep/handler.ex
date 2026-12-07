@@ -1,5 +1,7 @@
-defmodule Peep.EventHandler do
+defmodule Peep.Handler do
   @moduledoc false
+
+  use Boundary, deps: [Peep.Persistent, Peep.Storage, Telemetry.Metrics]
 
   @compile {:inline, keep?: 3, fetch_measurement: 3}
 
@@ -21,18 +23,16 @@ defmodule Peep.EventHandler do
     handler_fn = handler_fn(storage_mod)
 
     for {event_name, metrics} <- metrics_by_event do
-      handler_id = handler_id(event_name, name)
-
       :ok =
         :telemetry.attach(
-          handler_id,
+          handler_id(event_name, name),
           event_name,
           handler_fn,
           Config.new(metrics, storage_mod, storage)
         )
-
-      handler_id
     end
+
+    :ok
   end
 
   defp handler_fn(storage_mod) do
@@ -42,8 +42,11 @@ defmodule Peep.EventHandler do
     end
   end
 
-  def detach(handler_ids) do
-    for id <- handler_ids, do: :telemetry.detach(id)
+  def detach(peep_name) do
+    for %{id: {__MODULE__, ^peep_name, _event_name} = id} <- :telemetry.list_handlers([]) do
+      :telemetry.detach(id)
+    end
+
     :ok
   end
 
