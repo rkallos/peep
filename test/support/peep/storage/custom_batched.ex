@@ -6,7 +6,6 @@ defmodule Peep.Storage.CustomBatched do
   """
   @behaviour Peep.Storage
 
-  require Peep.Persistent
   require Peep.Storage.Atomics
 
   alias Peep.Storage
@@ -98,7 +97,7 @@ defmodule Peep.Storage.CustomBatched do
   end
 
   @impl true
-  def get_all_metrics(tid, Peep.Persistent.persistent(ids_to_metrics: itm)) do
+  def get_all_metrics(tid, itm) do
     group_metrics(:ets.tab2list(tid), itm, %{})
   end
 

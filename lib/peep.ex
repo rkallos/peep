@@ -165,8 +165,12 @@ defmodule Peep do
   """
   def get_all_metrics(name) do
     case Peep.Persistent.fetch(name) do
-      Peep.Persistent.persistent(storage: {storage_mod, storage}, global_tags: global_tags) = p ->
-        storage_mod.get_all_metrics(storage, p)
+      Peep.Persistent.persistent(
+        storage: {storage_mod, storage},
+        ids_to_metrics: ids_to_metrics,
+        global_tags: global_tags
+      ) ->
+        storage_mod.get_all_metrics(storage, ids_to_metrics)
         |> extend_with(global_tags)
 
       _ ->

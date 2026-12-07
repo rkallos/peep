@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** `Peep.Storage.get_all_metrics/2` receives Peep's metrics, a
+  tuple indexed by metric id, instead of Peep's internal state. Backends that
+  called `Peep.Persistent.ids_to_metrics/1` on their second argument should use
+  it directly.
+
 ## [6.0.0] - 2026-11-12
 
 ### Added
