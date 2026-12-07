@@ -1,4 +1,4 @@
-defmodule CustomStorage do
+defmodule Peep.Storage.Custom do
   @moduledoc """
   Custom implementation of Peep.Storage for testing purposes.
   Uses multiple agents which hold a simple map each with the metrics.

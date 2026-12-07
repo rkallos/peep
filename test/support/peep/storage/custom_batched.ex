@@ -1,4 +1,4 @@
-defmodule CustomBatchedStorage do
+defmodule Peep.Storage.CustomBatched do
   @moduledoc """
   Custom implementation of Peep.Storage for testing purposes. Implements the
   optional `insert_metrics/3` and `register_metrics/2` callbacks, and keeps what
