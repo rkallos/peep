@@ -95,7 +95,7 @@ defmodule Peep do
 
   use Boundary,
     deps: [Logger, NimbleOptions, Telemetry.Metrics],
-    exports: [UDP, Options, Prometheus, {Storage, :all}, {Buckets, :all}]
+    exports: [Options, Prometheus, {Storage, :all}, {Buckets, :all}]
 
   use GenServer
 

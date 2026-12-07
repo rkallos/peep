@@ -1,4 +1,4 @@
-defmodule Peep.Test.UDP do
+defmodule Peep.Statsd.TestUDP do
   @moduledoc false
 
   # The reporter makes the calls, so it finds the results a test queued with

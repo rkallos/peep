@@ -1,6 +1,7 @@
 defmodule Peep.Statsd.Packet do
   @moduledoc false
   alias __MODULE__
+  alias Peep.Statsd.UDP
 
   defstruct keys: [], lines: [], remaining: nil, max_size: nil
 
@@ -36,7 +37,7 @@ defmodule Peep.Statsd.Packet do
       end
 
     packet_size = max_size - remaining
-    result = Peep.UDP.send(socket, host, port, data)
+    result = UDP.send(socket, host, port, data)
 
     {packet_size, result}
   end
