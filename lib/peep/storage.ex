@@ -21,7 +21,11 @@ defmodule Peep.Storage do
   use Boundary, deps: [Peep.Buckets, Telemetry.Metrics], exports: [ETS, Striped]
   alias Telemetry.Metrics
 
-  @typep ids_to_metrics() :: tuple()
+  @typedoc """
+  Peep's metrics, where the element at index `id` is the metric with that
+  `t:Peep.metric_id/0`.
+  """
+  @type ids_to_metrics() :: tuple()
 
   @doc """
   Creates a new term representing a Peep storage backend.
