@@ -7,7 +7,6 @@ defmodule Peep.Storage.Custom do
   """
   @behaviour Peep.Storage
 
-  require Peep.Persistent
   require Peep.Storage.Atomics
 
   alias Peep.Storage
@@ -91,7 +90,7 @@ defmodule Peep.Storage.Custom do
   end
 
   @impl true
-  def get_all_metrics(agents, Peep.Persistent.persistent(ids_to_metrics: itm)) do
+  def get_all_metrics(agents, itm) do
     agents
     |> Tuple.to_list()
     |> Enum.flat_map(fn agent ->

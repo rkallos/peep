@@ -18,11 +18,10 @@ defmodule Peep.Storage do
   backend is expensive enough to be worth amortizing.
   """
 
-  use Boundary, deps: [Peep.Buckets, Peep.Persistent], exports: [ETS, Striped]
+  use Boundary, deps: [Peep.Buckets], exports: [ETS, Striped]
   alias Telemetry.Metrics
 
-  @typep persistent() :: Peep.Persistent.t()
-  @typep ids_to_metrics() :: Peep.Persistent.ids_to_metrics()
+  @typep ids_to_metrics() :: tuple()
 
   @doc """
   Creates a new term representing a Peep storage backend.
@@ -61,7 +60,7 @@ defmodule Peep.Storage do
   @doc """
   Retrieves all stored metrics
   """
-  @callback get_all_metrics(term(), persistent()) :: map()
+  @callback get_all_metrics(term(), ids_to_metrics :: ids_to_metrics()) :: map()
 
   @doc """
   Removes metrics whose metadata contains a specific tag key and value.
