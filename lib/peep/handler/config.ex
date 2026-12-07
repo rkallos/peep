@@ -1,7 +1,7 @@
 defmodule Peep.Handler.Config do
   # The configuration attached to a telemetry handler via `:telemetry.attach/4`.
   #
-  # Built once per event during `Peep.EventHandler.attach/1`, compiling raw
+  # Built once per event during `Peep.Handler.attach/1`, compiling raw
   # Telemetry.Metrics definitions into an optimized form:
   #
   #   * `metrics` — a list of `Peep.Handler.Metric` records, one per metric

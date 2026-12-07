@@ -1,5 +1,7 @@
-defmodule Peep.EventHandler do
+defmodule Peep.Handler do
   @moduledoc false
+
+  use Boundary, deps: [Peep.Persistent, Peep.Storage, Telemetry.Metrics]
 
   @compile {:inline, keep?: 3, fetch_measurement: 3}
 

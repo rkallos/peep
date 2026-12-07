@@ -102,7 +102,7 @@ defmodule Peep do
   require Logger
   require Peep.Persistent
 
-  alias Peep.EventHandler
+  alias Peep.Handler
   alias Peep.Options
   alias Peep.Statsd
 
@@ -267,7 +267,7 @@ defmodule Peep do
     :ok = Peep.Storage.register_metrics(storage, Peep.Persistent.ids_to_metrics(peep_persistent))
     :ok = Peep.Persistent.store(peep_persistent)
 
-    handler_ids = EventHandler.attach(peep_persistent)
+    handler_ids = Handler.attach(peep_persistent)
     :telemetry.persist()
 
     statsd_opts = options.statsd
@@ -319,7 +319,7 @@ defmodule Peep do
   @impl true
   def terminate(_reason, %{name: name, handler_ids: handler_ids}) do
     Peep.Persistent.erase(name)
-    EventHandler.detach(handler_ids)
+    Handler.detach(handler_ids)
   end
 
   # private
