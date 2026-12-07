@@ -21,13 +21,12 @@ defmodule Peep.Persistent do
   @typep events_to_metrics() :: %{
            :telemetry.event_name() => [{Telemetry.Metrics.t(), non_neg_integer()}]
          }
-  @type ids_to_metrics() :: tuple()
   @type t() ::
           record(:persistent,
             name: name(),
             storage: storage(),
             events_to_metrics: events_to_metrics(),
-            ids_to_metrics: ids_to_metrics(),
+            ids_to_metrics: Peep.Storage.ids_to_metrics(),
             global_tags: map()
           )
 
@@ -72,7 +71,7 @@ defmodule Peep.Persistent do
     end
   end
 
-  @spec ids_to_metrics(t()) :: ids_to_metrics()
+  @spec ids_to_metrics(t()) :: Peep.Storage.ids_to_metrics()
   def ids_to_metrics(persistent(ids_to_metrics: itm)), do: itm
 
   defp assign_metric_ids(metrics) do
