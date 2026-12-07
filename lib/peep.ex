@@ -93,7 +93,9 @@ defmodule Peep do
   buckets, then to set `:peep_export_conversion_factor`.
   """
 
-  use Boundary, exports: [UDP, Options, Prometheus, {Storage, :all}, {Buckets, :all}]
+  use Boundary,
+    deps: [Logger, NimbleOptions, Telemetry.Metrics],
+    exports: [UDP, Options, Prometheus, {Storage, :all}, {Buckets, :all}]
 
   use GenServer
 

@@ -44,7 +44,7 @@ defmodule Peep.Buckets do
   ```
   """
 
-  use Boundary, exports: [Custom, Exponential, PowersOfTen]
+  use Boundary, deps: [Telemetry.Metrics], exports: [Custom, Exponential, PowersOfTen]
 
   alias Telemetry.Metrics
 

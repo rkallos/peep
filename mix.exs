@@ -18,6 +18,14 @@ defmodule Peep.MixProject do
       elixirc_paths: elixirc_paths(Mix.env()),
       test_ignore_filters: [
         ~r"test/integration/"
+      ],
+      boundary: [
+        default: [
+          type: :strict,
+          check: [
+            aliases: true
+          ]
+        ]
       ]
     ]
   end

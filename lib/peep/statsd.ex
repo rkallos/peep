@@ -1,7 +1,9 @@
 defmodule Peep.Statsd do
   @moduledoc false
 
-  use Boundary, deps: [Peep, Peep.Conversion, Peep.Telemetry]
+  use Boundary,
+    deps: [Logger, Peep, Peep.Conversion, Peep.Telemetry, Telemetry.Metrics]
+
   require Logger
 
   alias Peep.Conversion

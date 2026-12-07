@@ -8,7 +8,7 @@ defmodule Peep.Prometheus do
       |> Peep.Prometheus.export()
   """
 
-  use Boundary, deps: [Peep.Conversion]
+  use Boundary, deps: [Peep.Conversion, Telemetry.Metrics]
 
   alias Peep.Conversion
   alias Telemetry.Metrics.{Counter, Distribution, LastValue, Sum}
