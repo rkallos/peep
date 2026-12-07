@@ -140,6 +140,47 @@ defmodule PeepTest do
     assert Peep.Persistent.fetch(name) == nil
   end
 
+  defmodule NoInsertStorage do
+    def new(_opts), do: nil
+  end
+
+  @tag capture_log: true
+  test "a Peep that fails to start leaves no persistent_term or handlers behind" do
+    name = Peep.Test.fresh_id()
+    event = event()
+
+    {:ok, options} =
+      Peep.Options.validate(
+        name: name,
+        metrics: [Metrics.counter("peep.counter", event_name: event)],
+        storage: {NoInsertStorage, []}
+      )
+
+    assert {:error, {%ArgumentError{}, _stacktrace}} = GenServer.start(Peep, options, name: name)
+    assert Peep.Persistent.fetch(name) == nil
+    assert :telemetry.list_handlers(event) == []
+  end
+
+  test "a Peep restarted after being killed replaces the killed Peep's handlers" do
+    name = Peep.Test.fresh_id()
+    event = event()
+    counter = Metrics.counter("peep.counter", event_name: event)
+    {:ok, options} = Peep.Options.validate(name: name, metrics: [counter])
+
+    {:ok, killed} = GenServer.start(Peep, options, name: name)
+    ref = Process.monitor(killed)
+    Process.exit(killed, :kill)
+    assert_receive {:DOWN, ^ref, :process, ^killed, :killed}
+
+    {:ok, pid} = GenServer.start(Peep, options, name: name)
+    :telemetry.execute(event, %{}, %{})
+
+    assert Peep.get_all_metrics(name) == %{counter => %{%{} => 1}}
+    assert length(:telemetry.list_handlers(event)) == 1
+
+    GenServer.stop(pid, :shutdown)
+  end
+
   test "metrics with a keep are only recorded for matching events" do
     event = event()
     keep = fn metadata -> metadata[:kept] == true end
