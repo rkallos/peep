@@ -1,14 +1,14 @@
 defmodule Peep.Handler.Config do
   # The configuration attached to a telemetry handler via `:telemetry.attach/4`.
   #
-  # Built once per event during `Peep.EventHandler.attach/1`, compiling raw
+  # Built once per event during `Peep.Handler.attach/1`, compiling raw
   # Telemetry.Metrics definitions into an optimized form:
   #
   #   * `metrics` — a list of `Peep.Handler.Metric` records, one per metric
   #     definition attached to this event.
   #
   #   * `storage_mod` — the `Peep.Storage` implementation module. Passed to Stored
-  #     here so `Peep.EventHandler.handle_event/4` can call
+  #     here so `Peep.Handler.handle_event/4` can call
   #     `storage_mod.resolve/1` once per event rather than once per metric.
   #
   #   * `storage` — the storage state term (e.g. an ETS table id). Passed to
