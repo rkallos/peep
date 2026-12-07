@@ -1,6 +1,6 @@
 if Code.ensure_loaded?(Plug) do
   defmodule Peep.Plug do
-    use Boundary, top_level?: true, deps: [Peep]
+    use Boundary, top_level?: true, deps: [Peep, Plug, Logger]
 
     @moduledoc """
     Use this plug to expose your metrics on an endpoint for scraping. This is useful if you are using Prometheus.
