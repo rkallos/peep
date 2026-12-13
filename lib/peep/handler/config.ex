@@ -7,13 +7,13 @@ defmodule Peep.Handler.Config do
   #   * `metrics` — a list of `Peep.Handler.Metric` records, one per metric
   #     definition attached to this event.
   #
-  #   * `storage_mod` — the `Peep.Storage` implementation module. Passed to Stored
-  #     here so `Peep.EventHandler.handle_event/4` can call
-  #     `storage_mod.resolve/1` once per event rather than once per metric.
-  #
   #   * `storage` — the storage state term (e.g. an ETS table id). Passed to
-  #     `storage_mod.resolve/1` to get the resolved handle for the current
-  #     scheduler.
+  #     `resolve` to get the resolved handle for the current scheduler.
+  #
+  #   * `resolve` and `insert`: the backend's `resolve/1`, and its
+  #     `insert_metric/5` or `insert_metrics/3`, captured as functions. Calling
+  #     `storage_mod.resolve(storage)` with the module in a variable looks the
+  #     function up on every call. Calling a captured function does not.
   #
   #   * `tag_fns` — a tuple of tag-computing functions, deduplicated across
   #     metrics that share the same `tags`/`tag_values` configuration. Evaluated
@@ -24,13 +24,14 @@ defmodule Peep.Handler.Config do
 
   alias Peep.Handler.Metric
 
-  Record.defrecord(:handler_config, [:metrics, :storage_mod, :storage, :tag_fns])
+  Record.defrecord(:handler_config, [:metrics, :storage, :resolve, :insert, :tag_fns])
 
   @type t ::
           record(:handler_config,
             metrics: [Metric.t()],
-            storage_mod: module(),
             storage: term(),
+            resolve: (term() -> term()),
+            insert: function(),
             tag_fns: tuple()
           )
 
@@ -40,8 +41,13 @@ defmodule Peep.Handler.Config do
   Metrics that share the same `tags`/`tag_values` configuration are assigned
   the same `tag_idx`, so their tag function is evaluated only once per event.
   """
-  @spec new([{Telemetry.Metrics.t(), Peep.metric_id()}], module(), term()) :: t()
-  def new(metrics, storage_mod, storage) do
+  @spec new(
+          [{Telemetry.Metrics.t(), Peep.metric_id()}],
+          :batched | :per_metric,
+          module(),
+          term()
+        ) :: t()
+  def new(metrics, insert_shape, storage_mod, storage) do
     {tag_fn_indices, _} =
       Enum.reduce(metrics, {%{}, 0}, fn {metric, _id}, {map, next_idx} ->
         key = tag_fn_key(metric)
@@ -61,13 +67,20 @@ defmodule Peep.Handler.Config do
     handler_metrics =
       Enum.map(metrics, fn {metric, id} ->
         tag_idx = Map.fetch!(tag_fn_indices, tag_fn_key(metric))
-        Metric.new(metric, id, storage_mod, tag_idx)
+        Metric.new(metric, id, tag_idx)
       end)
+
+    insert =
+      case insert_shape do
+        :batched -> &storage_mod.insert_metrics/3
+        :per_metric -> &storage_mod.insert_metric/5
+      end
 
     handler_config(
       metrics: handler_metrics,
-      storage_mod: storage_mod,
       storage: storage,
+      resolve: &storage_mod.resolve/1,
+      insert: insert,
       tag_fns: tag_fns
     )
   end

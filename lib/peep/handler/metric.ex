@@ -6,15 +6,8 @@ defmodule Peep.Handler.Metric do
   #   * `type` — `:counter` or `:other`. Counters are special-cased: they always
   #     store value `1` and skip measurement lookup entirely.
   #
-  #   * `insert_fn` — a closure over `storage_mod`, metric id, and the metric
-  #     struct. Calling `insert_fn.(resolved_storage, value, tags)` writes
-  #     directly to the storage backend, avoiding repeated map/struct lookups
-  #     on every event. Used by backends implementing
-  #     `c:Peep.Storage.insert_metric/5`.
-  #
-  #   * `id` and `metric` — the same metric id and struct, carried separately for
-  #     backends implementing `c:Peep.Storage.insert_metrics/3`, which receive
-  #     them as part of a batch item rather than through a closure.
+  #   * `id` and `metric`: the metric id and struct, passed to the storage
+  #     backend with each sample.
   #
   #   * `keep` — the keep filter, or `:no_keep` when absent. Splitting `:no_keep`
   #     from function-valued keeps lets `store_metrics` clause-match into four
@@ -35,7 +28,6 @@ defmodule Peep.Handler.Metric do
 
   Record.defrecord(:handler_metric, [
     :type,
-    :insert_fn,
     :id,
     :metric,
     :keep,
@@ -46,7 +38,6 @@ defmodule Peep.Handler.Metric do
   @type t ::
           record(:handler_metric,
             type: :counter | :other,
-            insert_fn: (term(), number(), map() -> any()),
             id: Peep.metric_id(),
             metric: Telemetry.Metrics.t(),
             keep: :no_keep | (map() -> boolean()) | (map(), term() -> boolean()),
@@ -54,15 +45,10 @@ defmodule Peep.Handler.Metric do
             tag_idx: non_neg_integer()
           )
 
-  @spec new(Telemetry.Metrics.t(), Peep.metric_id(), module(), non_neg_integer()) :: t()
-  def new(metric, id, storage_mod, tag_idx) do
-    insert_fn = fn data, value, tags ->
-      storage_mod.insert_metric(data, id, metric, value, tags)
-    end
-
+  @spec new(Telemetry.Metrics.t(), Peep.metric_id(), non_neg_integer()) :: t()
+  def new(metric, id, tag_idx) do
     handler_metric(
       type: metric_type(metric),
-      insert_fn: insert_fn,
       id: id,
       metric: metric,
       keep: keep_value(metric),

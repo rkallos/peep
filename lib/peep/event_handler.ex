@@ -18,7 +18,8 @@ defmodule Peep.EventHandler do
           storage: {storage_mod, storage}
         )
       ) do
-    handler_fn = handler_fn(storage_mod)
+    insert_shape = Peep.Storage.insert_shape(storage_mod)
+    handler_fn = handler_fn(insert_shape)
 
     for {event_name, metrics} <- metrics_by_event do
       handler_id = handler_id(event_name, name)
@@ -28,19 +29,15 @@ defmodule Peep.EventHandler do
           handler_id,
           event_name,
           handler_fn,
-          Config.new(metrics, storage_mod, storage)
+          Config.new(metrics, insert_shape, storage_mod, storage)
         )
 
       handler_id
     end
   end
 
-  defp handler_fn(storage_mod) do
-    case Peep.Storage.insert_shape(storage_mod) do
-      :batched -> &__MODULE__.handle_event_batched/4
-      :per_metric -> &__MODULE__.handle_event/4
-    end
-  end
+  defp handler_fn(:batched), do: &__MODULE__.handle_event_batched/4
+  defp handler_fn(:per_metric), do: &__MODULE__.handle_event/4
 
   def detach(handler_ids) do
     for id <- handler_ids, do: :telemetry.detach(id)
@@ -57,14 +54,15 @@ defmodule Peep.EventHandler do
         metadata,
         Config.handler_config(
           metrics: metrics,
-          storage_mod: storage_mod,
           storage: storage,
+          resolve: resolve,
+          insert: insert_metric,
           tag_fns: tag_fns
         )
       ) do
-    resolved = storage_mod.resolve(storage)
+    resolved = resolve.(storage)
     tag_results = compute_tags(tag_fns, metadata, tuple_size(tag_fns) - 1, [])
-    store_metrics(metrics, measurements, metadata, resolved, tag_results)
+    store_metrics(metrics, measurements, metadata, resolved, tag_results, insert_metric)
   end
 
   def handle_event_batched(
@@ -73,15 +71,16 @@ defmodule Peep.EventHandler do
         metadata,
         Config.handler_config(
           metrics: metrics,
-          storage_mod: storage_mod,
           storage: storage,
+          resolve: resolve,
+          insert: insert_metrics,
           tag_fns: tag_fns
         )
       ) do
-    resolved = storage_mod.resolve(storage)
+    resolved = resolve.(storage)
     tag_results = compute_tags(tag_fns, metadata, tuple_size(tag_fns) - 1, [])
     batch = build_batch(metrics, measurements, metadata, [])
-    storage_mod.insert_metrics(resolved, tag_results, batch)
+    insert_metrics.(resolved, tag_results, batch)
   end
 
   defp compute_tags(_tag_fns, _metadata, -1, acc) do
@@ -92,7 +91,7 @@ defmodule Peep.EventHandler do
     compute_tags(tag_fns, metadata, idx - 1, [elem(tag_fns, idx).(metadata) | acc])
   end
 
-  defp store_metrics([], _measurements, _metadata, _data, _tag_results), do: :ok
+  defp store_metrics([], _measurements, _metadata, _data, _tag_results, _insert), do: :ok
   defp build_batch([], _measurements, _metadata, acc), do: acc
 
   # Order matters; literal :no_keep and :counter clauses must precede the catch-alls.
@@ -104,7 +103,7 @@ defmodule Peep.EventHandler do
   ]
 
   # Dialyzer sees the `if true` and `case 1` the template leaves before the compiler folds them.
-  @dialyzer {:no_match, store_metrics: 5, build_batch: 4}
+  @dialyzer {:no_match, store_metrics: 6, build_batch: 4}
 
   for %{keep?: keep?, counter?: counter?} <- clause_order do
     type = if counter?, do: :counter, else: quote(do: _)
@@ -125,7 +124,8 @@ defmodule Peep.EventHandler do
            [
              Metric.handler_metric(
                type: unquote(type),
-               insert_fn: insert_fn,
+               id: id,
+               metric: metric,
                keep: unquote(keep),
                measurement: unquote(measurement),
                tag_idx: tag_idx
@@ -135,16 +135,20 @@ defmodule Peep.EventHandler do
            measurements,
            metadata,
            data,
-           tag_results
+           tag_results,
+           insert
          ) do
       if unquote(kept?) do
         case unquote(value) do
-          value when is_number(value) -> insert_fn.(data, value, elem(tag_results, tag_idx))
-          _ -> nil
+          value when is_number(value) ->
+            insert.(data, id, metric, value, elem(tag_results, tag_idx))
+
+          _ ->
+            nil
         end
       end
 
-      store_metrics(rest, measurements, metadata, data, tag_results)
+      store_metrics(rest, measurements, metadata, data, tag_results, insert)
     end
 
     defp build_batch(
