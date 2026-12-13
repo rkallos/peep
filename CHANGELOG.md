@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Faster handling of telemetry events, with fewer allocations.
+
 ## [6.0.0] - 2026-11-12
 
 ### Added
