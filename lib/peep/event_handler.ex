@@ -71,6 +71,7 @@ defmodule Peep.EventHandler do
         metadata,
         Config.handler_config(
           metrics: metrics,
+          batch: batch,
           storage: storage,
           resolve: resolve,
           insert: insert_metrics,
@@ -79,8 +80,7 @@ defmodule Peep.EventHandler do
       ) do
     resolved = resolve.(storage)
     tag_results = compute_tags(tag_fns, metadata)
-    batch = build_batch(metrics, measurements, metadata, [])
-    insert_metrics.(resolved, tag_results, batch)
+    insert_metrics.(resolved, tag_results, build_batch(metrics, measurements, metadata, batch))
   end
 
   defp compute_tags({fn1}, metadata), do: {fn1.(metadata)}

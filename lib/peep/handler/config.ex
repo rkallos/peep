@@ -5,7 +5,14 @@ defmodule Peep.Handler.Config do
   # Telemetry.Metrics definitions into an optimized form:
   #
   #   * `metrics` — a list of `Peep.Handler.Metric` records, one per metric
-  #     definition attached to this event.
+  #     definition attached to this event. For a backend implementing
+  #     `c:Peep.Storage.insert_metrics/3`, the metrics whose batch item is in
+  #     `batch` are left out.
+  #
+  #   * `batch`: for a backend implementing `c:Peep.Storage.insert_metrics/3`,
+  #     the batch items that are the same for every event, which are those of
+  #     counters without a `keep` filter. The batch of an event is built on top
+  #     of this list, so these items are never rebuilt.
   #
   #   * `storage` — the storage state term (e.g. an ETS table id). Passed to
   #     `resolve` to get the resolved handle for the current scheduler.
@@ -21,14 +28,16 @@ defmodule Peep.Handler.Config do
   @moduledoc false
 
   require Record
+  require Peep.Handler.Metric
 
   alias Peep.Handler.Metric
 
-  Record.defrecord(:handler_config, [:metrics, :storage, :resolve, :insert, :tag_fns])
+  Record.defrecord(:handler_config, [:metrics, :batch, :storage, :resolve, :insert, :tag_fns])
 
   @type t ::
           record(:handler_config,
             metrics: [Metric.t()],
+            batch: [{Peep.metric_id(), Telemetry.Metrics.t(), 1, non_neg_integer()}],
             storage: term(),
             resolve: (term() -> term()),
             insert: function(),
@@ -70,20 +79,31 @@ defmodule Peep.Handler.Config do
         Metric.new(metric, id, tag_idx)
       end)
 
-    insert =
+    {handler_metrics, batch, insert} =
       case insert_shape do
-        :batched -> &storage_mod.insert_metrics/3
-        :per_metric -> &storage_mod.insert_metric/5
+        :batched ->
+          {counters, rest} = Enum.split_with(handler_metrics, &counter_without_keep?/1)
+          {rest, Enum.map(counters, &batch_item/1), &storage_mod.insert_metrics/3}
+
+        :per_metric ->
+          {handler_metrics, [], &storage_mod.insert_metric/5}
       end
 
     handler_config(
       metrics: handler_metrics,
+      batch: batch,
       storage: storage,
       resolve: &storage_mod.resolve/1,
       insert: insert,
       tag_fns: tag_fns
     )
   end
+
+  defp counter_without_keep?(Metric.handler_metric(type: type, keep: keep)),
+    do: type == :counter and keep == :no_keep
+
+  defp batch_item(Metric.handler_metric(id: id, metric: metric, tag_idx: tag_idx)),
+    do: {id, metric, 1, tag_idx}
 
   defp tag_fn_key(metric), do: {metric.tag_values, metric.tags}
 

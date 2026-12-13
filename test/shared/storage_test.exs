@@ -81,6 +81,26 @@ defmodule Peep.Storage.Test do
       end
     end
 
+    test "#{inspect(impl)} - counters share an event with metrics of other types" do
+      event = event()
+      keep = fn metadata -> metadata[:kept] == true end
+      counter = Metrics.counter("storage.test.counter", event_name: event)
+      kept = Metrics.counter("storage.test.kept", event_name: event, keep: keep)
+      sum = Metrics.sum("storage.test.sum", event_name: event, measurement: :value)
+      gauge = Metrics.last_value("storage.test.gauge", event_name: event, measurement: :value)
+
+      check(unquote(impl),
+        metrics: [counter, kept, sum, gauge],
+        events: [{event, %{value: 10}, %{kept: true}}, {event, %{value: 99}, %{kept: false}}],
+        exp_scrape: %{
+          counter => %{%{} => 2},
+          kept => %{%{} => 1},
+          sum => %{%{} => 109},
+          gauge => %{%{} => 99}
+        }
+      )
+    end
+
     test "#{inspect(impl)} - a last_value keeps its last measurement per tags map" do
       event = event()
 
