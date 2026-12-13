@@ -61,7 +61,7 @@ defmodule Peep.EventHandler do
         )
       ) do
     resolved = resolve.(storage)
-    tag_results = compute_tags(tag_fns, metadata, tuple_size(tag_fns) - 1, [])
+    tag_results = compute_tags(tag_fns, metadata)
     store_metrics(metrics, measurements, metadata, resolved, tag_results, insert_metric)
   end
 
@@ -78,10 +78,19 @@ defmodule Peep.EventHandler do
         )
       ) do
     resolved = resolve.(storage)
-    tag_results = compute_tags(tag_fns, metadata, tuple_size(tag_fns) - 1, [])
+    tag_results = compute_tags(tag_fns, metadata)
     batch = build_batch(metrics, measurements, metadata, [])
     insert_metrics.(resolved, tag_results, batch)
   end
+
+  defp compute_tags({fn1}, metadata), do: {fn1.(metadata)}
+  defp compute_tags({fn1, fn2}, metadata), do: {fn1.(metadata), fn2.(metadata)}
+
+  defp compute_tags({fn1, fn2, fn3}, metadata),
+    do: {fn1.(metadata), fn2.(metadata), fn3.(metadata)}
+
+  defp compute_tags(tag_fns, metadata),
+    do: compute_tags(tag_fns, metadata, tuple_size(tag_fns) - 1, [])
 
   defp compute_tags(_tag_fns, _metadata, -1, acc) do
     List.to_tuple(acc)
