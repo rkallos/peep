@@ -89,26 +89,43 @@ defmodule Peep.Handler.Config do
 
   defp compile_tag_fn(_tag_values, []), do: fn _metadata -> %{} end
   defp compile_tag_fn(_tag_values, tags) when is_function(tags, 1), do: tags
+  defp compile_tag_fn(tag_values, keys), do: take_fn(tag_values, Enum.uniq(keys))
 
-  defp compile_tag_fn(tag_values, [k1]) do
+  # Each function returns `Map.take(tag_values.(metadata), keys)`. A map that
+  # holds the keys and nothing else is returned as it is, which saves building
+  # a copy of it.
+  defp take_fn(tag_values, [k1]) do
     fn metadata ->
       case tag_values.(metadata) do
+        %{^k1 => _} = tags when map_size(tags) == 1 -> tags
         %{^k1 => v1} -> %{k1 => v1}
         _ -> %{}
       end
     end
   end
 
-  defp compile_tag_fn(tag_values, [k1, k2] = keys) do
+  defp take_fn(tag_values, [k1, k2] = keys) do
     fn metadata ->
       case tag_values.(metadata) do
+        %{^k1 => _, ^k2 => _} = tags when map_size(tags) == 2 -> tags
         %{^k1 => v1, ^k2 => v2} -> %{k1 => v1, k2 => v2}
         other -> Map.take(other, keys)
       end
     end
   end
 
-  defp compile_tag_fn(tag_values, keys) do
-    fn metadata -> Map.take(tag_values.(metadata), keys) end
+  defp take_fn(tag_values, keys) do
+    size = length(keys)
+
+    fn metadata ->
+      tags = tag_values.(metadata)
+
+      if map_size(tags) == size and has_keys?(tags, keys),
+        do: tags,
+        else: Map.take(tags, keys)
+    end
   end
+
+  defp has_keys?(_map, []), do: true
+  defp has_keys?(map, [key | rest]), do: is_map_key(map, key) and has_keys?(map, rest)
 end
