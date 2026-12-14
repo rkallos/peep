@@ -29,6 +29,8 @@ jobs:
             otp: '29'
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up Elixir
         uses: erlef/setup-beam@v1
