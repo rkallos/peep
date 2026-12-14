@@ -28,18 +28,19 @@ jobs:
           - elixir: '1.20'
             otp: '29'
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up Elixir
-        uses: erlef/setup-beam@v1.18.2
+        uses: erlef/setup-beam@v1
         with:
           elixir-version: ${{ matrix.elixir }}
           otp-version: ${{ matrix.otp }}
-          version-type: 'strict'
 
       - name: Cache dependencies
         id: cache-deps
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         env:
           cache-name: cache-deps
         with:
@@ -49,7 +50,7 @@ jobs:
 
       - name: Cache build
         id: cache-build
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         env:
           cache-name: cache-build
         with:
