@@ -1,7 +1,7 @@
 defmodule Peep.Persistent do
   @moduledoc false
 
-  alias Peep.Storage
+  use Boundary, deps: [Peep, Peep.Options]
 
   require Record
 
@@ -21,37 +21,17 @@ defmodule Peep.Persistent do
   @typep events_to_metrics() :: %{
            :telemetry.event_name() => [{Telemetry.Metrics.t(), non_neg_integer()}]
          }
-  @type ids_to_metrics() :: tuple()
   @type t() ::
           record(:persistent,
             name: name(),
             storage: storage(),
             events_to_metrics: events_to_metrics(),
-            ids_to_metrics: ids_to_metrics(),
+            ids_to_metrics: Peep.Storage.ids_to_metrics(),
             global_tags: map()
           )
 
-  @spec new(Peep.Options.t()) :: t()
-  def new(%Peep.Options{} = options) do
-    %Peep.Options{
-      name: name,
-      storage: storage_impl,
-      metrics: metrics,
-      global_tags: global_tags
-    } = options
-
-    storage =
-      case storage_impl do
-        :default ->
-          {Storage.ETS, Storage.ETS.new([])}
-
-        :striped ->
-          {Storage.Striped, Storage.Striped.new([])}
-
-        {mod, opts} when is_atom(mod) ->
-          {mod, mod.new(opts)}
-      end
-
+  @spec new(Peep.Options.t(), storage()) :: t()
+  def new(%Peep.Options{name: name, metrics: metrics, global_tags: global_tags}, storage) do
     {events_to_metrics, ids_to_metrics} = assign_metric_ids(metrics)
 
     persistent(
@@ -64,11 +44,7 @@ defmodule Peep.Persistent do
   end
 
   @spec store(t()) :: :ok
-  def store(persistent(name: name, storage: {mod, state}, ids_to_metrics: i2m) = term) do
-    if Peep.Storage.registers_metrics?(mod) do
-      mod.register_metrics(state, with_buckets(i2m))
-    end
-
+  def store(persistent(name: name) = term) do
     :persistent_term.put(key(name), term)
     :ok
   end
@@ -95,7 +71,7 @@ defmodule Peep.Persistent do
     end
   end
 
-  @spec ids_to_metrics(t()) :: ids_to_metrics()
+  @spec ids_to_metrics(t()) :: Peep.Storage.ids_to_metrics()
   def ids_to_metrics(persistent(ids_to_metrics: itm)), do: itm
 
   defp assign_metric_ids(metrics) do
@@ -114,28 +90,6 @@ defmodule Peep.Persistent do
       |> List.to_tuple()
 
     {events_to_metrics, ids_to_metrics}
-  end
-
-  defp with_buckets(ids_to_metrics) do
-    ids_to_metrics
-    |> Tuple.to_list()
-    |> Enum.map(fn
-      %Telemetry.Metrics.Distribution{} = d -> Map.put(d, :peep_buckets, buckets(d))
-      metric -> metric
-    end)
-    |> List.to_tuple()
-  end
-
-  defp buckets(distribution) do
-    {mod, config} = Peep.Buckets.config(distribution)
-
-    mod.boundaries(config)
-    |> Enum.with_index(fn bound, idx -> {bound * 1.0, mod.upper_bound(idx, config)} end)
-    |> Enum.sort_by(&elem(&1, 0))
-    |> Enum.dedup_by(&elem(&1, 0))
-    |> Enum.reverse()
-    |> Enum.uniq_by(&elem(&1, 1))
-    |> Enum.reverse()
   end
 
   defp key(name) when is_atom(name) do

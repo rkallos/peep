@@ -8,6 +8,7 @@ defmodule Peep.MixProject do
       app: :peep,
       version: @version,
       elixir: "~> 1.17",
+      compilers: extra_compilers(Mix.env()) ++ Mix.compilers(),
       start_permanent: Mix.env() == :prod,
       aliases: [],
       deps: deps(),
@@ -17,9 +18,20 @@ defmodule Peep.MixProject do
       elixirc_paths: elixirc_paths(Mix.env()),
       test_ignore_filters: [
         ~r"test/integration/"
+      ],
+      boundary: [
+        default: [
+          type: :strict,
+          check: [
+            aliases: true
+          ]
+        ]
       ]
     ]
   end
+
+  defp extra_compilers(:prod), do: []
+  defp extra_compilers(_), do: [:boundary]
 
   defp elixirc_paths(:test), do: ["lib", "test/support", "test/shared"]
   defp elixirc_paths(_), do: ["lib"]
@@ -34,20 +46,21 @@ defmodule Peep.MixProject do
   # Run "mix help deps" to learn about dependencies.
   defp deps do
     [
+      {:boundary, "~> 0.12", runtime: false},
       {:nimble_options, "~> 1.1"},
       {:telemetry, "~> 1.4"},
       {:telemetry_metrics, "~> 1.0"},
       # testing, docs, & linting
-      {:bandit, "~> 1.6", only: [:test]},
+      {:bandit, "~> 1.15", only: [:test]},
       {:benchee, "~> 1.5", only: [:dev], runtime: false},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
       {:inch_ex, "~> 2.0", only: [:dev, :test], runtime: false},
       {:ex_doc, "~> 0.34", only: [:dev], runtime: false},
-      {:plug_cowboy, "~> 2.7", only: [:test]},
+      {:plug_cowboy, "~> 2.9", only: [:test]},
 
       # Optional dependencies
-      {:plug, "~> 1.16", optional: true}
+      {:plug, "~> 1.20", optional: true}
     ]
   end
 

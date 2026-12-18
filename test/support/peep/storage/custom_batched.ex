@@ -1,4 +1,4 @@
-defmodule CustomBatchedStorage do
+defmodule Peep.Storage.CustomBatched do
   @moduledoc """
   Custom implementation of Peep.Storage for testing purposes. Implements the
   optional `insert_metrics/3` and `register_metrics/2` callbacks, and keeps what
@@ -6,7 +6,6 @@ defmodule CustomBatchedStorage do
   """
   @behaviour Peep.Storage
 
-  require Peep.Persistent
   require Peep.Storage.Atomics
 
   alias Peep.Storage
@@ -98,7 +97,7 @@ defmodule CustomBatchedStorage do
   end
 
   @impl true
-  def get_all_metrics(tid, Peep.Persistent.persistent(ids_to_metrics: itm)) do
+  def get_all_metrics(tid, itm) do
     group_metrics(:ets.tab2list(tid), itm, %{})
   end
 

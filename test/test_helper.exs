@@ -3,6 +3,6 @@ ExUnit.start()
 Application.put_env(:peep, :test_storages, [
   :default,
   :striped,
-  {CustomStorage, 3},
-  {CustomBatchedStorage, []}
+  {Peep.Storage.Custom, 3},
+  {Peep.Storage.CustomBatched, []}
 ])

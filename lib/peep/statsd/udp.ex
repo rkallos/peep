@@ -1,4 +1,4 @@
-defmodule Peep.UDP do
+defmodule Peep.Statsd.UDP do
   @moduledoc false
 
   @udp Application.compile_env(:peep, :udp_module, :gen_udp)

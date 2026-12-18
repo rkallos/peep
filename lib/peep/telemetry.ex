@@ -56,6 +56,8 @@ defmodule Peep.Telemetry.Event do
 end
 
 defmodule Peep.Telemetry do
+  use Boundary
+
   use Peep.Telemetry.Event
 
   defevent sent_packet(size, :ok) do

@@ -1,6 +1,7 @@
 defmodule Peep.Storage.RegisterMetricsTest do
   use ExUnit.Case, async: true
 
+  alias Peep.Storage.CustomBatched
   alias Telemetry.Metrics
 
   defmodule UnsortedBuckets do
@@ -64,12 +65,12 @@ defmodule Peep.Storage.RegisterMetricsTest do
   defp check(opts) do
     name =
       Peep.Test.start_peep!(
-        storage: {CustomBatchedStorage, []},
+        storage: {CustomBatched, []},
         metrics: Keyword.fetch!(opts, :metrics)
       )
 
-    {CustomBatchedStorage, tid} = Peep.Persistent.storage(name)
+    {CustomBatched, tid} = Peep.Persistent.storage(name)
 
-    assert CustomBatchedStorage.registered_metrics(tid) == Keyword.fetch!(opts, :exp_registered)
+    assert CustomBatched.registered_metrics(tid) == Keyword.fetch!(opts, :exp_registered)
   end
 end
