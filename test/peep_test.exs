@@ -289,6 +289,37 @@ defmodule PeepTest do
     )
   end
 
+  test "metadata keys that aren't tag keys are left out" do
+    for count <- 1..3 do
+      event = event()
+      keys = Enum.take([:a, :b, :c], count)
+      counter = Metrics.counter("peep.counter", event_name: event, tags: keys)
+      tags = Map.new(keys, &{&1, 1})
+      without_last = Map.delete(tags, List.last(keys))
+
+      check(
+        metrics: [counter],
+        events: [
+          {event, %{}, Map.put(tags, :other, 1)},
+          {event, %{}, Map.put(without_last, :other, 1)}
+        ],
+        exp_scrape: %{counter => %{tags => 1, without_last => 1}}
+      )
+    end
+  end
+
+  test "a tag key given twice is used once" do
+    [one_event, two_event] = [event(), event()]
+    one = Metrics.counter("peep.one", event_name: one_event, tags: [:a, :a])
+    two = Metrics.counter("peep.two", event_name: two_event, tags: [:a, :b, :b])
+
+    check(
+      metrics: [one, two],
+      events: [{one_event, %{}, %{a: 1, b: 2}}, {two_event, %{}, %{a: 1, b: 2, c: 3}}],
+      exp_scrape: %{one => %{%{a: 1} => 1}, two => %{%{a: 1, b: 2} => 1}}
+    )
+  end
+
   test "a metric given twice is recorded once" do
     event = event()
     sum = Metrics.sum("peep.sum", event_name: event, measurement: :value)
