@@ -59,10 +59,10 @@ defmodule Peep.Storage.Test do
       )
     end
 
-    for count <- 3..5 do
+    for count <- 3..9 do
       test "#{inspect(impl)} - #{count} metrics of one event are stored under their own tags" do
         event = event()
-        keys = Enum.take([:a, :b, :c, :d, :e], unquote(count))
+        keys = Enum.take([:a, :b, :c, :d, :e, :f, :g, :h, :i], unquote(count))
         metadata = Map.new(keys, &{&1, "#{&1} value"})
 
         metrics =

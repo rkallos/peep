@@ -83,11 +83,12 @@ defmodule Peep.EventHandler do
     insert_metrics.(resolved, tag_results, build_batch(metrics, measurements, metadata, batch))
   end
 
-  defp compute_tags({fn1}, metadata), do: {fn1.(metadata)}
-  defp compute_tags({fn1, fn2}, metadata), do: {fn1.(metadata), fn2.(metadata)}
+  for size <- 1..8 do
+    tag_fns = Macro.generate_arguments(size, __MODULE__)
+    tags = for tag_fn <- tag_fns, do: quote(do: unquote(tag_fn).(var!(metadata)))
 
-  defp compute_tags({fn1, fn2, fn3}, metadata),
-    do: {fn1.(metadata), fn2.(metadata), fn3.(metadata)}
+    defp compute_tags({unquote_splicing(tag_fns)}, metadata), do: {unquote_splicing(tags)}
+  end
 
   defp compute_tags(tag_fns, metadata),
     do: compute_tags(tag_fns, metadata, tuple_size(tag_fns) - 1, [])
