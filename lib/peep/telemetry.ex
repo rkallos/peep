@@ -56,7 +56,7 @@ defmodule Peep.Telemetry.Event do
 end
 
 defmodule Peep.Telemetry do
-  use Boundary
+  use Peep.Boundary
 
   use Peep.Telemetry.Event
 

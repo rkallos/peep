@@ -1,7 +1,7 @@
 defmodule Peep.Statsd do
   @moduledoc false
 
-  use Boundary,
+  use Peep.Boundary,
     deps: [Logger, Peep.Conversion, Peep.Telemetry, Telemetry.Metrics]
 
   require Logger

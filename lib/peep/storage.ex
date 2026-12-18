@@ -18,7 +18,7 @@ defmodule Peep.Storage do
   backend is expensive enough to be worth amortizing.
   """
 
-  use Boundary, deps: [Peep.Buckets, Telemetry.Metrics], exports: [ETS, Striped]
+  use Peep.Boundary, deps: [Peep.Buckets, Telemetry.Metrics], exports: [ETS, Striped]
   alias Telemetry.Metrics
 
   @typedoc """

@@ -1,7 +1,7 @@
 defmodule Peep.Persistent do
   @moduledoc false
 
-  use Boundary, deps: [Peep, Peep.Options]
+  use Peep.Boundary, deps: [Peep, Peep.Options]
 
   require Record
 

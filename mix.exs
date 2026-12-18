@@ -46,7 +46,7 @@ defmodule Peep.MixProject do
   # Run "mix help deps" to learn about dependencies.
   defp deps do
     [
-      {:boundary, "~> 0.12", runtime: false},
+      {:boundary, "~> 0.12", only: [:dev, :test], runtime: false},
       {:nimble_options, "~> 1.1"},
       {:telemetry, "~> 1.4"},
       {:telemetry_metrics, "~> 1.0"},
