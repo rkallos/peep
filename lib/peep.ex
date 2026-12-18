@@ -93,7 +93,7 @@ defmodule Peep do
   buckets, then to set `:peep_export_conversion_factor`.
   """
 
-  use Boundary,
+  use Peep.Boundary,
     deps: [Logger, NimbleOptions, Telemetry.Metrics],
     exports: [Options, Prometheus, {Storage, :all}, {Buckets, :all}]
 
