@@ -18,9 +18,7 @@ defmodule Peep.Handler.Config do
   #     `resolve` to get the resolved handle for the current scheduler.
   #
   #   * `resolve` and `insert`: the backend's `resolve/1`, and its
-  #     `insert_metric/5` or `insert_metrics/3`, captured as functions. Calling
-  #     `storage_mod.resolve(storage)` with the module in a variable looks the
-  #     function up on every call. Calling a captured function does not.
+  #     `insert_metric/5` or `insert_metrics/3`, captured as functions.
   #
   #   * `tag_fns` — a tuple of tag-computing functions, deduplicated across
   #     metrics that share the same `tags`/`tag_values` configuration. Evaluated

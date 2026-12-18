@@ -19,9 +19,8 @@ defmodule Peep.Handler.Metric do
   #
   #   * `tag_idx` — index into the pre-computed tag results tuple. Metrics that
   #     share the same `tags`/`tag_values` configuration share a single tag
-  #     function (deduplicated during `Peep.Handler.Config.new/3`), and `tag_idx`
-  #     points to the result of that shared function, avoiding redundant tag
-  #     computation per event.
+  #     function, and `tag_idx` points to the result of that shared function,
+  #     avoiding redundant tag computation per event.
   @moduledoc false
 
   require Record
